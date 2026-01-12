@@ -16,23 +16,19 @@ const ThatOpenViewer = () => {
         if (!container) return;
 
         const components = new OBC.Components();
-        
-        const worlds = components.get(OBC.Worlds);
+        components.scene = new OBC.SimpleScene(components);
+        components.renderer = new OBC.SimpleRenderer(components, container);
+        components.camera = new OBC.SimpleCamera(components);
 
-        const world = worlds.create<
-          OBC.SimpleScene,
-          OBC.SimpleCamera,
-          OBC.SimpleRenderer
-        >();
+        const world = new OBC.World(components, [OBC.Worlds]);
+        components.worlds.add(world);
 
-        world.scene = new OBC.SimpleScene(components);
-        world.renderer = new OBC.SimpleRenderer(components, container);
-        world.camera = new OBC.SimpleCamera(components);
-        
+        world.scene = components.scene;
+
         components.init();
 
         world.renderer.onResize.add(() => {
-          world.camera.updateAspect();
+          (world.camera as OBC.SimpleCamera).updateAspect();
         });
 
         const scene = world.scene.get();
@@ -50,9 +46,7 @@ const ThatOpenViewer = () => {
         directionalLight.position.set(0, 10, 5);
         scene.add(directionalLight);
 
-        world.scene.setup();
-
-        world.camera.controls.setLookAt(3, 3, 3, 0, 0, 0);
+        (world.camera as OBC.SimpleCamera).controls.setLookAt(3, 3, 3, 0, 0, 0);
 
         setIsLoading(false);
 
