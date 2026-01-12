@@ -84,8 +84,9 @@ const ThatOpenViewer = () => {
                 </div>
             )}
             {error && (
-                 <div className="absolute inset-0 flex items-center justify-center bg-red-900/80 text-white z-10 p-4">
-                    <p className="text-center">Kunde inte ladda visaren: {error}</p>
+                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-red-900/80 text-white z-10 p-4 text-center">
+                    <p className="font-bold mb-2">Kunde inte ladda visaren:</p>
+                    <p className="text-sm font-mono">{error}</p>
                 </div>
             )}
         </div>
