@@ -17,22 +17,23 @@ const ThatOpenViewer = () => {
 
         const components = new OBC.Components();
 
+        // The world is created with the necessary components in its constructor
         const world = new OBC.World(components, [
             OBC.SimpleScene,
             OBC.SimpleRenderer,
             OBC.SimpleCamera,
-            OBC.Worlds, // Add the Worlds component here
+            OBC.Worlds, // Crucially, include the Worlds manager
         ]);
 
         components.init();
 
+        const renderer = world.get(OBC.SimpleRenderer);
+        renderer.setup(container);
+        
         const sceneComponent = world.get(OBC.SimpleScene);
         const scene = sceneComponent.get();
         scene.background = new THREE.Color(0x202932);
 
-        const renderer = world.get(OBC.SimpleRenderer);
-        renderer.setup(container);
-        
         const camera = world.get(OBC.SimpleCamera);
 
         const material = new THREE.MeshLambertMaterial({ color: "#6528D7" });
