@@ -17,44 +17,31 @@ const ThatOpenViewer = () => {
 
         const components = new OBC.Components();
 
-        // The world is created with the necessary components in its constructor
-        const world = new OBC.World(components, [
+        const world = new OBC.World(container, [
             OBC.SimpleScene,
             OBC.SimpleRenderer,
             OBC.SimpleCamera,
-            OBC.Worlds, // Crucially, include the Worlds manager
+            OBC.Worlds,
         ]);
 
-        components.init();
-
-        const renderer = world.get(OBC.SimpleRenderer);
-        renderer.setup(container);
+        const scene = world.get(OBC.SimpleScene);
+        scene.setup();
         
-        const sceneComponent = world.get(OBC.SimpleScene);
-        const scene = sceneComponent.get();
-        scene.background = new THREE.Color(0x202932);
-
-        const camera = world.get(OBC.SimpleCamera);
+        world.init();
 
         const material = new THREE.MeshLambertMaterial({ color: "#6528D7" });
         const geometry = new THREE.BoxGeometry();
         const cube = new THREE.Mesh(geometry, material);
-        scene.add(cube);
-
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
-        scene.add(ambientLight);
+        scene.get().add(cube);
         
-        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.5);
-        directionalLight.position.set(0, 10, 5);
-        scene.add(directionalLight);
-
+        const camera = world.get(OBC.SimpleCamera);
         camera.controls.setLookAt(3, 3, 3, 0, 0, 0);
 
         setIsLoading(false);
 
         // Cleanup
         return () => {
-            components.dispose();
+            world.dispose();
         };
 
     }, []);
