@@ -1,21 +1,19 @@
 'use client';
 
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import * as THREE from 'three';
 import * as OBC from 'openbim-components';
 import { Loader2 } from 'lucide-react';
 
 const ThatOpenViewer = () => {
     const containerRef = useRef<HTMLDivElement>(null);
-    const [isLoading, setIsLoading] = React.useState(true);
-    const [error, setError] = React.useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (typeof window === 'undefined' || !containerRef.current) return;
 
         const container = containerRef.current;
-        if (!container) return;
-
         let components: OBC.Components;
 
         try {
@@ -30,36 +28,34 @@ const ThatOpenViewer = () => {
             
             (components.camera as OBC.SimpleCamera).controls.setLookAt(10, 10, 10, 0, 0, 0);
 
-            (components.scene as OBC.SimpleScene).setup();
-
+            const scene = (components.scene as OBC.SimpleScene).get();
+            
             const grid = new OBC.SimpleGrid(components, new THREE.Color(0x666666));
             
-            // --- IFC Loader Setup ---
-            
             const ifcLoader = new OBC.IfcLoader(components);
-            
-            // Setup wasm path
             ifcLoader.settings.wasm = {
                 path: "https://unpkg.com/web-ifc@0.0.57/",
                 absolute: true
             };
-    
-            components.tools.add(ifcLoader);
-    
-            const mainToolbar = new OBC.Toolbar(components, {
-                name: 'Main Toolbar',
-                position: 'bottom'
-            });
-
-            components.ui.addToolbar(mainToolbar);
             
-            const ifcButton = ifcLoader.uiElement.get("main");
-            mainToolbar.addChild(ifcButton);
+            components.tools.add("ifc-loader", ifcLoader);
+
+            const loadIfc = async (path: string) => {
+              try {
+                const file = await fetch(path);
+                const data = await file.arrayBuffer();
+                const buffer = new Uint8Array(data);
+                const model = await ifcLoader.load(buffer);
+                scene.add(model);
+                setIsLoading(false);
+              } catch (e: any) {
+                setError(`Failed to load IFC model: ${e.message}`);
+                setIsLoading(false);
+              }
+            };
             
-            // --- End IFC Loader Setup ---
-
-
-            setIsLoading(false);
+            // Automatically load an example IFC file
+            loadIfc("https://thatopen.github.io/engine_components/resources/small.ifc");
 
             // Cleanup
             return () => {
@@ -80,7 +76,7 @@ const ThatOpenViewer = () => {
             {isLoading && (
                 <div className="absolute inset-0 flex items-center justify-center bg-zinc-900/80 text-white z-10">
                     <Loader2 className="animate-spin h-8 w-8 mr-3" />
-                    Laddar 3D-visare...
+                    Laddar 3D-visare och modell...
                 </div>
             )}
             {error && (
