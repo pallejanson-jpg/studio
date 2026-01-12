@@ -113,17 +113,31 @@ export async function fetchAssetPlusData(filter: any[]): Promise<any[]> {
 
 /**
  * Fetches the 3D models associated with a given facility fmGuid.
- * @param fmGuid - The fmGuid of the facility.
+ * This is a two-step process:
+ * 1. Fetch the object itself to find its buildingFmGuid.
+ * 2. Fetch all CAD-Models for that buildingFmGuid.
+ * @param fmGuid - The fmGuid of the facility (can be a building, storey, space, etc.).
  * @returns A list of models with their ID and source URL.
  */
 export async function getAssetPlusModels(fmGuid: string): Promise<{ id: string, src: string }[]> {
-    const filter = [
-        ["buildingFmGuid", "=", fmGuid],
+    // Step 1: Fetch the object to get its buildingFmGuid
+    const objectData = await fetchAssetPlusData([["fmGuid", "=", fmGuid]]);
+
+    if (!objectData || objectData.length === 0) {
+        throw new Error(`Could not find object with fmGuid: ${fmGuid}`);
+    }
+    
+    const buildingFmGuid = objectData[0].buildingFmGuid || fmGuid; // Use own fmGuid if it's the building
+    console.log(`[getAssetPlusModels] Found buildingFmGuid: ${buildingFmGuid} for object ${fmGuid}`);
+    
+    // Step 2: Fetch all CAD-Models for that building
+    const modelFilter = [
+        ["buildingFmGuid", "=", buildingFmGuid],
         "and",
         ["category", "=", "CAD-Model"]
     ];
     
-    const results = await fetchAssetPlusData(filter);
+    const results = await fetchAssetPlusData(modelFilter);
 
     if (!results || results.length === 0) {
         return [];
