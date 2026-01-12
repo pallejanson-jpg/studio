@@ -21,6 +21,7 @@ import { fetchAssetPlusData, createAssetPlusObject } from '@/services/asset-plus
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from 'lucide-react';
 import Script from 'next/script';
+import dynamic from 'next/dynamic';
 
 import Header from '@/components/app/layout/Header';
 import LeftSidebar from '@/components/app/layout/LeftSidebar';
@@ -42,6 +43,11 @@ import MapConfigModal from '@/components/app/modals/MapConfigModal';
 import PdfViewerModal from '@/components/app/modals/PdfViewerModal';
 import type { AssetPlusViewerRef } from '@/components/app/views/AssetPlusViewer';
 
+
+const ThatOpenViewer = dynamic(() => import('@/components/app/views/ThatOpenViewer'), {
+    ssr: false,
+    loading: () => <div className="w-full h-full flex items-center justify-center bg-zinc-900 text-white"><Loader2 className="animate-spin mr-2" /> Loading Viewer...</div>
+});
 
 export default function AppContent() {
     const { toast } = useToast();
@@ -361,35 +367,39 @@ export default function AppContent() {
                     />
                     <main className={`flex-1 relative overflow-auto ${isLight ? 'bg-zinc-100' : 'bg-[#050505]'}`}>
                         <div className="w-full h-full">
-                            <MainContent
-                                activeApp={activeApp}
-                                viewMode={viewMode}
-                                isUserLoading={isUserLoading}
-                                user={user}
-                                openAssistant={openAssistant}
-                                selectedFacility={selectedFacility}
-                                setSelectedFacility={setSelectedFacility}
-                                setEditingObject={setEditingObject}
-                                setZoomTarget={setZoomTarget}
-                                openAssetList={openAssetList}
-                                openRoomList={setShowingSpaceGridFor}
-                                openCreateAsset={openCreateAsset}
-                                openDocsPlus={openDocsPlus}
-                                openNavigatorOverlay={openNavigatorOverlay}
-                                facilities={facilities}
-                                groupedFacilities={groupedFacilities}
-                                isLoadingData={isLoadingData}
-                                zoomTarget={zoomTarget}
-                                navigatorTreeData={navigatorTreeData}
-                                isNavigatorLoading={isLoadingData}
-                                setDrawingViewerUrl={setDrawingViewerUrl}
-                                appConfigs={appConfigs}
-                                showingAssetGridFor={showingAssetGridFor}
-                                setShowingAssetGridFor={setShowingAssetGridFor}
-                                showingSpaceGridFor={showingSpaceGridFor}
-                                setShowingSpaceGridFor={setShowingSpaceGridFor}
-                                assetPlusViewerRef={assetPlusViewerRef}
-                            />
+                           {activeApp === 'thatopen_viewer' ? (
+                                <ThatOpenViewer />
+                            ) : (
+                                <MainContent
+                                    activeApp={activeApp}
+                                    viewMode={viewMode}
+                                    isUserLoading={isUserLoading}
+                                    user={user}
+                                    openAssistant={openAssistant}
+                                    selectedFacility={selectedFacility}
+                                    setSelectedFacility={setSelectedFacility}
+                                    setEditingObject={setEditingObject}
+                                    setZoomTarget={setZoomTarget}
+                                    openAssetList={openAssetList}
+                                    openRoomList={setShowingSpaceGridFor}
+                                    openCreateAsset={openCreateAsset}
+                                    openDocsPlus={openDocsPlus}
+                                    openNavigatorOverlay={openNavigatorOverlay}
+                                    facilities={facilities}
+                                    groupedFacilities={groupedFacilities}
+                                    isLoadingData={isLoadingData}
+                                    zoomTarget={zoomTarget}
+                                    navigatorTreeData={navigatorTreeData}
+                                    isNavigatorLoading={isLoadingData}
+                                    setDrawingViewerUrl={setDrawingViewerUrl}
+                                    appConfigs={appConfigs}
+                                    showingAssetGridFor={showingAssetGridFor}
+                                    setShowingAssetGridFor={setShowingAssetGridFor}
+                                    showingSpaceGridFor={showingSpaceGridFor}
+                                    setShowingSpaceGridFor={setShowingSpaceGridFor}
+                                    assetPlusViewerRef={assetPlusViewerRef}
+                                />
+                            )}
                         </div>
                     </main>
                 </div>

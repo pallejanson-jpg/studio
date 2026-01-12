@@ -30,6 +30,11 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  webpack: (config, { isServer }) => {
+    config.experiments = { ...config.experiments, asyncWebAssembly: true, topLevelAwait: true };
+    config.output.publicPath = "/_next/";
+    return config;
+  }
 };
 
 export default nextConfig;

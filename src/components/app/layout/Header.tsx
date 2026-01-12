@@ -74,6 +74,10 @@ const Header: React.FC<HeaderProps> = ({
         setSelectedFacility(hardcodedFacility);
         setActiveApp('assetplus_viewer');
     };
+    
+    const handleThatOpenViewerClick = () => {
+        setActiveApp('thatopen_viewer');
+    };
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -182,6 +186,7 @@ const Header: React.FC<HeaderProps> = ({
                         
                         <div className="border-l border-zinc-700 mx-1"></div>
                         <AppButton title="Asset+ Viewer" onClick={handleAssetPlusViewerClick} variant={activeApp === 'assetplus_viewer' ? 'primary' : 'ghost'} className="h-8 w-8 p-0 text-yellow-500 hover:bg-yellow-500/10 hover:text-yellow-500"><Cuboid size={16}/></AppButton>
+                        <AppButton title="3D-That Open" onClick={handleThatOpenViewerClick} variant={activeApp === 'thatopen_viewer' ? 'primary' : 'ghost'} className="h-8 w-8 p-0 text-green-500 hover:bg-green-500/10 hover:text-green-500"><Cuboid size={16}/></AppButton>
                     </div>
                 </div>
 
