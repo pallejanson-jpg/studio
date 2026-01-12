@@ -16,22 +16,27 @@ const ThatOpenViewer = () => {
         if (!container) return;
 
         const components = new OBC.Components();
-        components.scene = new OBC.SimpleScene(components);
-        components.renderer = new OBC.SimpleRenderer(components, container);
-        components.camera = new OBC.SimpleCamera(components);
-        components.raycaster = new OBC.SimpleRaycaster(components);
+        
+        const worlds = components.get(OBC.Worlds);
+
+        const world = worlds.create<
+          OBC.SimpleScene,
+          OBC.SimpleCamera,
+          OBC.SimpleRenderer
+        >();
+
+        world.scene = new OBC.SimpleScene(components);
+        world.renderer = new OBC.SimpleRenderer(components, container);
+        world.camera = new OBC.SimpleCamera(components);
         
         components.init();
 
-        (components.renderer as OBC.SimpleRenderer).onResize.add(() => {
-          (components.camera as OBC.SimpleCamera).updateAspect();
+        world.renderer.onResize.add(() => {
+          world.camera.updateAspect();
         });
 
-        const scene = components.scene.get();
+        const scene = world.scene.get();
         scene.background = new THREE.Color(0x202932);
-
-        const world = new OBC.SimpleWorld(components, new THREE.MeshBasicMaterial());
-        components.worlds.add(world);
 
         const material = new THREE.MeshLambertMaterial({ color: '#6528D7' });
         const geometry = new THREE.BoxGeometry();
@@ -45,8 +50,9 @@ const ThatOpenViewer = () => {
         directionalLight.position.set(0, 10, 5);
         scene.add(directionalLight);
 
-        (world.scene as OBC.SimpleScene).setup();
-        (world.camera as OBC.SimpleCamera).controls.setLookAt(3, 3, 3, 0, 0, 0);
+        world.scene.setup();
+
+        world.camera.controls.setLookAt(3, 3, 3, 0, 0, 0);
 
         setIsLoading(false);
 
