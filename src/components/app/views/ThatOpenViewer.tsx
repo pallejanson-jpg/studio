@@ -21,26 +21,21 @@ const ThatOpenViewer = () => {
         try {
             components = new OBC.Components();
         
-            const world = new OBC.World(container, [
-                OBC.SimpleScene,
-                OBC.SimpleRenderer,
-                OBC.SimpleCamera,
-            ]);
+            const world = new OBC.SimpleWorld(components, container);
+            world.scene = new OBC.SimpleScene(components);
+            world.renderer = new OBC.SimpleRenderer(components, container);
+            world.camera = new OBC.SimpleCamera(components);
 
-            components.worlds.add(world);
+            components.init();
 
-            world.init();
-
-            const scene = world.get(OBC.SimpleScene);
-            scene.setup();
+            world.scene.setup();
 
             const material = new THREE.MeshLambertMaterial({ color: "#6528D7" });
             const geometry = new THREE.BoxGeometry();
             const cube = new THREE.Mesh(geometry, material);
-            scene.get().add(cube);
+            world.scene.get().add(cube);
             
-            const camera = world.get(OBC.SimpleCamera);
-            camera.controls.setLookAt(3, 3, 3, 0, 0, 0);
+            world.camera.controls.setLookAt(3, 3, 3, 0, 0, 0);
 
             setIsLoading(false);
 
