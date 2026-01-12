@@ -1,9 +1,31 @@
 'use client';
-import React, { useRef, useState, useEffect } from 'react';
-import { X as XIcon, Loader2, AlertTriangle } from 'lucide-react';
-import { AppButton } from '../common/AppButton';
-import XeokitWrapper from './XeokitWrapper';
-import { getAssetPlusModels } from '@/services/asset-plus-service';
+import React, { useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
+import { getAssetPlusToken, ASSET_PLUS_CONFIG } from '@/services/asset-plus-service';
+import { Loader2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import XeokitWrapper from './XeokitWrapper'; // Import the new wrapper
+
+declare global {
+    interface Window {
+        assetplusviewer: (
+            apiBackendUrl: string,
+            apiKey: string,
+            getAccessTokenCallback: () => Promise<string>,
+            selectionChangedCallback: (items: any, added: any, removed: any) => void,
+            selectedFmGuidsChangedCallback: (items: any, added: any, removed: any) => void,
+            allModelsLoadedCallback: () => void,
+            isItemIdEditableCallback?: (itemId: string) => Promise<boolean>,
+            isFmGuidEditableCallback?: (fmGuid: string) => Promise<boolean>,
+            modelNameFilter?: (model: any) => boolean,
+            contextMenuItems?: any[],
+            horizontalAngle?: number,
+            verticalAngle?: number,
+            annotationOffsetTop?: number,
+            annotationOffsetLeft?: number
+        ) => Promise<any>;
+        assetPlusViewerReady?: boolean;
+    }
+}
 
 export type AssetPlusViewerRef = {
   selectFmGuid: (fmGuid: string) => void;
@@ -14,67 +36,118 @@ interface AssetPlusViewerProps {
     onClose: () => void;
 }
 
-const AssetPlusViewer = React.forwardRef<AssetPlusViewerRef, AssetPlusViewerProps>(({ facility, onClose }, ref) => {
-    const [models, setModels] = useState<{ id: string, src: string }[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+const AssetPlusViewer = forwardRef<AssetPlusViewerRef, AssetPlusViewerProps>(({ facility, onClose }, ref) => {
+    const viewerRef = useRef<any>(null);
+    const deferredFmGuidRef = useRef<string | null>(null);
+    const { toast } = useToast();
+    const [isLoading, setIsLoading] = React.useState(true);
+    const [statusText, setStatusText] = React.useState('Initierar 3D-visare...');
+
+    useImperativeHandle(ref, () => ({
+        selectFmGuid(fmGuid: string) {
+            if (viewerRef.current) {
+                console.log(`[App] Imperative call to selectFmGuid: ${fmGuid}`);
+                viewerRef.current.selectFmGuidAndViewFit(fmGuid);
+            }
+        },
+    }));
 
     useEffect(() => {
-        if (!facility?.fmGuid) {
-            setError("Facility FMGUID is missing.");
-            setLoading(false);
-            return;
-        }
-
-        const fetchModels = async () => {
-            setLoading(true);
-            setError(null);
+        let viewerInstance: any;
+        
+        const initViewer = async () => {
             try {
-                // Fetch the list of models for the given FMGUID
-                const modelData = await getAssetPlusModels(facility.fmGuid);
+                setIsLoading(true);
+                setStatusText('Ansluter till Asset+...');
                 
-                if (modelData && modelData.length > 0) {
-                    setModels(modelData);
+                viewerInstance = await window.assetplusviewer(
+                    ASSET_PLUS_CONFIG.apiUrl,
+                    ASSET_PLUS_CONFIG.subscriptionKey,
+                    async () => {
+                        console.log("[App] getAccessTokenCallback called by viewer.");
+                        setStatusText('Autentiserar...');
+                        return getAssetPlusToken();
+                    },
+                    (items, added, removed) => {
+                        console.log("[App] selectionChangedCallback:", { items, added, removed });
+                    },
+                    (items, added, removed) => {
+                        console.log("[App] selectedFmGuidsChangedCallback:", { items, added, removed });
+                    },
+                    () => { // allModelsLoadedCallback
+                        console.log("[App] allModelsLoadedCallback called.");
+                        setStatusText('Modeller laddade. Centrerar vy...');
+                         if (deferredFmGuidRef.current) {
+                            console.log(`[App] Models loaded, now selecting and fitting view to deferred fmGuid: ${deferredFmGuidRef.current}`);
+                            viewerInstance.selectFmGuidAndViewFit(deferredFmGuidRef.current);
+                            deferredFmGuidRef.current = null;
+                        }
+                        setIsLoading(false);
+                    },
+                    undefined,
+                    async (fmGuid) => {
+                        return true; // Allow editing for demo purposes
+                    }
+                );
+
+                viewerRef.current = viewerInstance;
+                
+                if (facility?.fmGuid) {
+                    console.log(`[App] Setting available models for fmGuid: ${facility.fmGuid}`);
+                    setStatusText(`Hämtar modeller för ${facility.fmGuid}...`);
+                    deferredFmGuidRef.current = facility.fmGuid;
+                    viewerInstance.setAvailableModelsByFmGuid(facility.fmGuid);
                 } else {
-                    setError("No 3D models found for this facility in Asset+.");
+                    setIsLoading(false);
+                    setStatusText('Inget objekt valt.');
                 }
-            } catch (e: any) {
-                console.error("Error fetching models:", e);
-                setError(e.message || "An unknown error occurred while fetching models.");
-            } finally {
-                setLoading(false);
+
+            } catch (error) {
+                console.error("[App] Failed to initialize Asset+ Viewer:", error);
+                toast({
+                    variant: 'destructive',
+                    title: 'Viewer Initialization Failed',
+                    description: (error as Error).message || 'An unknown error occurred.',
+                });
+                setIsLoading(false);
             }
         };
 
-        fetchModels();
-    }, [facility.fmGuid]);
+        const checkAndInit = () => {
+             if (window.assetPlusViewerReady) {
+                initViewer();
+            } else {
+                const interval = setInterval(() => {
+                    if (window.assetPlusViewerReady) {
+                        clearInterval(interval);
+                        initViewer();
+                    }
+                }, 100);
+                 return () => clearInterval(interval);
+            }
+        }
+        
+        checkAndInit();
+
+        return () => {
+            if (viewerInstance) {
+                console.log("[App] Destroying Asset+ Viewer instance.");
+                viewerInstance.destroy();
+                viewerRef.current = null;
+            }
+        };
+    }, [facility.fmGuid, toast]);
 
     return (
-        <div className="relative w-full h-full bg-zinc-900">
-            {error && (
-                <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-red-500 bg-red-900/20 p-4 text-center">
-                    <AlertTriangle size={48} />
-                    <h2 className="mt-4 text-xl font-bold">Could Not Load 3D Viewer</h2>
-                    <p className="mt-2">{error}</p>
+        <div className="w-full h-full relative">
+            <div id="AssetPlusViewer" className="w-full h-full bg-gray-200"></div>
+             {isLoading && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900/80 text-white z-10">
+                    <Loader2 className="animate-spin h-8 w-8 mb-3" />
+                    <p className="font-bold">Laddar 3D-visare...</p>
+                    <p className="text-sm text-zinc-400">{statusText}</p>
                 </div>
             )}
-            
-            {!error && (
-                loading ? (
-                    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-white bg-black/30 gap-3">
-                        <Loader2 className="animate-spin" size={32} />
-                        <span>Fetching model list from Asset+...</span>
-                    </div>
-                ) : (
-                    <XeokitWrapper models={models} />
-                )
-            )}
-
-            <div className="absolute top-2 right-2 z-30">
-                <AppButton onClick={onClose} variant="ghost" className="h-10 w-10 p-2 text-white bg-black/40 hover:bg-white/20 rounded-full">
-                    <XIcon size={24} />
-                </AppButton>
-            </div>
         </div>
     );
 });

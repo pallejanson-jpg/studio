@@ -16,12 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import AssetGridView from '../views/AssetGridView';
 import SpaceGridView from '../views/SpaceGridView';
 import type { AssetPlusViewerRef } from '../views/AssetPlusViewer';
-import dynamic from 'next/dynamic';
-
-const AssetPlusViewer = dynamic(() => import('../views/AssetPlusViewer'), {
-    ssr: false,
-    loading: () => <div className="h-full w-full flex items-center justify-center bg-zinc-900 gap-3 text-white"><Loader2 className="animate-spin text-blue-500"/> Loading 3D Viewer...</div>
-});
+import AssetPlusViewer from '../views/AssetPlusViewer';
 
 
 interface MainContentProps {
@@ -184,7 +179,7 @@ const MainContent: React.FC<MainContentProps> = ({
 
     const renderContent = () => {
         if (activeApp === 'assetplus_viewer' && selectedFacility) {
-            return <AssetPlusViewer facility={selectedFacility} onClose={() => setActiveApp('portfolio')} />;
+            return <AssetPlusViewer ref={assetPlusViewerRef} facility={selectedFacility} onClose={() => setActiveApp('portfolio')} />;
         }
         if (showingAssetGridFor) {
             return (

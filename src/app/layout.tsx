@@ -40,6 +40,13 @@ export default function RootLayout({
       </head>
       <body className="dx-viewport dx-device-desktop dx-device-generic dx-theme-material dx-theme-material-typography">
         <Script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js" strategy="lazyOnload" />
+        <Script 
+          src="https://unpkg.com/assetplusviewer@2.5.1/dist/assetplusviewer.umd.min.js" 
+          strategy="lazyOnload" 
+          onLoad={() => {
+            (window as any).assetPlusViewerReady = true;
+          }}
+        />
         
         <FirebaseClientProvider>
           {children}
