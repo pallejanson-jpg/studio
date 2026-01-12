@@ -24,17 +24,40 @@ const ThatOpenViewer = () => {
             components.scene = new OBC.SimpleScene(components);
             components.renderer = new OBC.SimpleRenderer(components, container);
             components.camera = new OBC.SimpleCamera(components);
+            components.raycaster = new OBC.SimpleRaycaster(components);
 
             components.init();
+            
+            (components.camera as OBC.SimpleCamera).controls.setLookAt(10, 10, 10, 0, 0, 0);
 
             (components.scene as OBC.SimpleScene).setup();
 
-            const material = new THREE.MeshLambertMaterial({ color: "#6528D7" });
-            const geometry = new THREE.BoxGeometry();
-            const cube = new THREE.Mesh(geometry, material);
-            components.scene.get().add(cube);
+            const grid = new OBC.SimpleGrid(components, new THREE.Color(0x666666));
             
-            (components.camera as OBC.SimpleCamera).controls.setLookAt(3, 3, 3, 0, 0, 0);
+            // --- IFC Loader Setup ---
+            
+            const ifcLoader = new OBC.IfcLoader(components);
+            
+            // Setup wasm path
+            ifcLoader.settings.wasm = {
+                path: "https://unpkg.com/web-ifc@0.0.57/",
+                absolute: true
+            };
+    
+            components.tools.add(ifcLoader);
+    
+            const mainToolbar = new OBC.Toolbar(components, {
+                name: 'Main Toolbar',
+                position: 'bottom'
+            });
+
+            components.ui.addToolbar(mainToolbar);
+            
+            const ifcButton = ifcLoader.uiElement.get("main");
+            mainToolbar.addChild(ifcButton);
+            
+            // --- End IFC Loader Setup ---
+
 
             setIsLoading(false);
 
