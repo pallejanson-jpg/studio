@@ -16,25 +16,26 @@ const ThatOpenViewer = () => {
         if (!container) return;
 
         const components = new OBC.Components();
-        components.scene = new OBC.SimpleScene(components);
-        components.renderer = new OBC.SimpleRenderer(components, container);
-        components.camera = new OBC.SimpleCamera(components);
 
-        const world = new OBC.World(components, [OBC.Worlds]);
-        components.worlds.add(world);
-
-        world.scene = components.scene;
+        const world = new OBC.World(components, [
+            OBC.SimpleScene,
+            OBC.SimpleRenderer,
+            OBC.SimpleCamera,
+            OBC.Worlds, // Add the Worlds component here
+        ]);
 
         components.init();
 
-        world.renderer.onResize.add(() => {
-          (world.camera as OBC.SimpleCamera).updateAspect();
-        });
-
-        const scene = world.scene.get();
+        const sceneComponent = world.get(OBC.SimpleScene);
+        const scene = sceneComponent.get();
         scene.background = new THREE.Color(0x202932);
 
-        const material = new THREE.MeshLambertMaterial({ color: '#6528D7' });
+        const renderer = world.get(OBC.SimpleRenderer);
+        renderer.setup(container);
+        
+        const camera = world.get(OBC.SimpleCamera);
+
+        const material = new THREE.MeshLambertMaterial({ color: "#6528D7" });
         const geometry = new THREE.BoxGeometry();
         const cube = new THREE.Mesh(geometry, material);
         scene.add(cube);
@@ -46,7 +47,7 @@ const ThatOpenViewer = () => {
         directionalLight.position.set(0, 10, 5);
         scene.add(directionalLight);
 
-        (world.camera as OBC.SimpleCamera).controls.setLookAt(3, 3, 3, 0, 0, 0);
+        camera.controls.setLookAt(3, 3, 3, 0, 0, 0);
 
         setIsLoading(false);
 
