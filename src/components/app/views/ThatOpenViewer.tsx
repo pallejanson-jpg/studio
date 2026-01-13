@@ -15,36 +15,35 @@ const ThatOpenViewer = () => {
 
         const container = containerRef.current;
         let components: OBC.Components;
+        let world: OBC.World;
 
         try {
             components = new OBC.Components();
-        
-            components.scene = new OBC.SimpleScene(components);
-            components.renderer = new OBC.SimpleRenderer(components, container);
-            components.camera = new OBC.SimpleCamera(components);
-            components.raycaster = new OBC.SimpleRaycaster(components);
+            
+            const worlds = components.get(OBC.Worlds);
+
+            world = worlds.create<
+              OBC.SimpleScene,
+              OBC.SimpleCamera,
+              OBC.SimpleRenderer
+            >();
+
+            world.scene = new OBC.SimpleScene(components);
+            world.renderer = new OBC.SimpleRenderer(components, container);
+            world.camera = new OBC.SimpleCamera(components);
 
             components.init();
             
-            (components.camera as OBC.SimpleCamera).controls.setLookAt(10, 10, 10, 0, 0, 0);
+            (world.camera as OBC.SimpleCamera).controls.setLookAt(10, 10, 10, 0, 0, 0);
 
-            const scene = (components.scene as OBC.SimpleScene).get();
-            
             const grid = new OBC.SimpleGrid(components, new THREE.Color(0x666666));
-
-            // Per your instruction, starting with this step.
-            // Note: OBC.Worlds is not a standard component to be retrieved this way.
-            // This will likely need to be adjusted in the next step, but I am following your lead.
-            // const worlds = components.get(OBC.Worlds);
-            
-            // For now, to make the viewer render something, I will add the grid
-            // and remove the loading state.
             
             setIsLoading(false);
 
             // Cleanup
             return () => {
                 components.dispose();
+                // world.dispose(); // world will be disposed by components
             };
 
         } catch(e: any) {
