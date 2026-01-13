@@ -33,34 +33,8 @@ const ThatOpenViewer = () => {
                 
                 const grid = new OBC.SimpleGrid(components, new THREE.Color(0x666666));
 
-                // Correctly initialize and add the FragmentsManager
-                const fragments = new OBC.FragmentsManager(components);
-                components.tools.add('fragments-manager', fragments);
-
-                const workerUrl = "https://thatopen.github.io/engine_fragment/resources/worker.mjs";
-                fragments.init(workerUrl);
-
-                (components.camera as OBC.SimpleCamera).controls.addEventListener("rest", () => {
-                    fragments.core.update(true)
-                });
-
-                fragments.list.onItemSet.add((model) => {
-                    const scene = (components.scene as OBC.SimpleScene).get();
-                    scene.add(model.object);
-                });
-
-                setStatusText('Loading 3D model...');
-
-                const fragPaths = ["https://thatopen.github.io/engine_components/resources/frags/school_arq.frag"];
-                
-                for(const path of fragPaths) {
-                    const file = await fetch(path);
-                    const data = await file.arrayBuffer();
-                    const buffer = new Uint8Array(data);
-                    await fragments.core.load(buffer);
-                }
-
                 setIsLoading(false);
+                setStatusText('');
 
             } catch(e: any) {
                 console.error("Failed to initialize That Open Viewer", e);
