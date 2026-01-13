@@ -15,27 +15,19 @@ const ThatOpenViewer = () => {
 
         const container = containerRef.current;
         let components: OBC.Components;
-        let world: OBC.World;
 
         try {
             components = new OBC.Components();
-            
-            const worlds = components.get(OBC.Worlds);
-
-            world = worlds.create<
-              OBC.SimpleScene,
-              OBC.SimpleCamera,
-              OBC.SimpleRenderer
-            >();
-
-            world.scene = new OBC.SimpleScene(components);
-            world.renderer = new OBC.SimpleRenderer(components, container);
-            world.camera = new OBC.SimpleCamera(components);
+        
+            components.scene = new OBC.SimpleScene(components);
+            components.renderer = new OBC.SimpleRenderer(components, container);
+            components.camera = new OBC.SimpleCamera(components);
+            components.raycaster = new OBC.SimpleRaycaster(components);
 
             components.init();
             
-            (world.camera as OBC.SimpleCamera).controls.setLookAt(10, 10, 10, 0, 0, 0);
-
+            (components.camera as OBC.SimpleCamera).controls.setLookAt(10, 10, 10, 0, 0, 0);
+            
             const grid = new OBC.SimpleGrid(components, new THREE.Color(0x666666));
             
             setIsLoading(false);
@@ -43,7 +35,6 @@ const ThatOpenViewer = () => {
             // Cleanup
             return () => {
                 components.dispose();
-                // world.dispose(); // world will be disposed by components
             };
 
         } catch(e: any) {
