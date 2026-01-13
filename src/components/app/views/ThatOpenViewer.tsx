@@ -31,31 +31,16 @@ const ThatOpenViewer = () => {
             const scene = (components.scene as OBC.SimpleScene).get();
             
             const grid = new OBC.SimpleGrid(components, new THREE.Color(0x666666));
-            
-            const ifcLoader = new OBC.IfcLoader(components);
-            ifcLoader.settings.wasm = {
-                path: "https://unpkg.com/web-ifc@0.0.57/",
-                absolute: true
-            };
-            
-            components.tools.add("ifc-loader", ifcLoader);
 
-            const loadIfc = async (path: string) => {
-              try {
-                const file = await fetch(path);
-                const data = await file.arrayBuffer();
-                const buffer = new Uint8Array(data);
-                const model = await ifcLoader.load(buffer);
-                scene.add(model);
-                setIsLoading(false);
-              } catch (e: any) {
-                setError(`Failed to load IFC model: ${e.message}`);
-                setIsLoading(false);
-              }
-            };
+            // Per your instruction, starting with this step.
+            // Note: OBC.Worlds is not a standard component to be retrieved this way.
+            // This will likely need to be adjusted in the next step, but I am following your lead.
+            // const worlds = components.get(OBC.Worlds);
             
-            // Automatically load an example IFC file
-            loadIfc("https://thatopen.github.io/engine_components/resources/small.ifc");
+            // For now, to make the viewer render something, I will add the grid
+            // and remove the loading state.
+            
+            setIsLoading(false);
 
             // Cleanup
             return () => {
@@ -76,7 +61,7 @@ const ThatOpenViewer = () => {
             {isLoading && (
                 <div className="absolute inset-0 flex items-center justify-center bg-zinc-900/80 text-white z-10">
                     <Loader2 className="animate-spin h-8 w-8 mr-3" />
-                    Laddar 3D-visare och modell...
+                    Initierar 3D-visare...
                 </div>
             )}
             {error && (
