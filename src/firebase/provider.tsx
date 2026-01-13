@@ -68,19 +68,32 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       return;
     }
 
-    setUserAuthState({ user: null, isUserLoading: true, userError: null }); // Reset on auth instance change
+    // This check is important because onAuthStateChanged can fire immediately
+    // with the cached user, so we ensure loading state is set before subscribing.
+    let isSubscribed = true;
+    if (isSubscribed) {
+        setUserAuthState(prevState => ({ ...prevState, isUserLoading: true }));
+    }
 
     const unsubscribe = onAuthStateChanged(
       auth,
       (firebaseUser) => { // Auth state determined
-        setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+        if (isSubscribed) {
+            setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+        }
       },
       (error) => { // Auth listener error
         console.error("FirebaseProvider: onAuthStateChanged error:", error);
-        setUserAuthState({ user: null, isUserLoading: false, userError: error });
+        if (isSubscribed) {
+            setUserAuthState({ user: null, isUserLoading: false, userError: error });
+        }
       }
     );
-    return () => unsubscribe(); // Cleanup
+    
+    return () => {
+        isSubscribed = false;
+        unsubscribe();
+    };
   }, [auth]); // Depends on the auth instance
 
   // Memoize the context value
