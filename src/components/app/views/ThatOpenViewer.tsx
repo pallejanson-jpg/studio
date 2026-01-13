@@ -22,9 +22,10 @@ const ThatOpenViewer = () => {
             components.scene = new OBC.SimpleScene(components);
             components.renderer = new OBC.SimpleRenderer(components, container);
             components.camera = new OBC.SimpleCamera(components);
-            components.raycaster = new OBC.SimpleRaycaster(components);
 
             components.init();
+
+            (components.scene as OBC.SimpleScene).setup();
             
             (components.camera as OBC.SimpleCamera).controls.setLookAt(10, 10, 10, 0, 0, 0);
             
